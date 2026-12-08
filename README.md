@@ -418,6 +418,38 @@ CXXFLAGS="-O2 -g0 -march=x86-64-v2 -mtune=generic"
 
 For `linux/arm64` `CFLAGS` and `CXXFLAGS` default to `-O2 -g0`.
 
+### Build parallelism cap
+
+Build steps commonly run `make -j $(nproc)`, and BuildKit runs several steps in parallel, so the
+total number of jobs might exceed the capacity of the build machine.
+
+The number of jobs can be capped with an optional BuildKit secret `BLDR_JOBS`:
+
+```bash
+BLDR_JOBS=8 docker buildx build --secret id=BLDR_JOBS,env=BLDR_JOBS ...
+```
+
+The secret is exposed to the step scripts (`prepare`, `build`, `install` and `test`) as the `BLDR_JOBS`
+environment variable, which can be used explicitly, e.g. `make -j ${BLDR_JOBS:-$(nproc)}`.
+
+If the cap is set, common build tools are capped automatically, without changes in the step scripts:
+
+- `nproc` in the step scripts (e.g. `make -j $(nproc)`) returns at most `BLDR_JOBS`: it is wrapped with a shell function,
+  as BusyBox `nproc` doesn't support any cap;
+- `OMP_THREAD_LIMIT` is exported: GNU coreutils `nproc` returns at most this number, also when run from other processes
+  (e.g. Makefiles or `configure` scripts), while BusyBox `nproc` ignores it;
+- `CMAKE_BUILD_PARALLEL_LEVEL` is exported to cap `cmake --build` (e.g. with Ninja, which otherwise uses all CPUs);
+- `CARGO_BUILD_JOBS` is exported to cap `cargo build`.
+
+If any of these variables are set already (e.g. in the step `env`), the value is capped, but never raised.
+Tools invoked directly without explicit parallelism (e.g. `ninja` without `-j`) are not capped.
+
+`BLDR_JOBS` should be a positive integer, otherwise the build fails.
+If the secret is not provided, `BLDR_JOBS` is empty, and nothing else is changed, which means no cap.
+
+The value is passed as a secret, as secret values are not part of the BuildKit cache key:
+builds with different caps (or with no cap) share the build cache.
+
 ### Build flow
 
 When translated to LLB, build flow is the following:

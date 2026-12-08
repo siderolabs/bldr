@@ -1,0 +1,38 @@
+---
+run:
+  # without the BLDR_JOBS secret, nothing is capped
+  - name: uncapped
+    runner: docker
+    target: uncapped
+    expect: success
+    noCache: true
+  # with the BLDR_JOBS secret, nproc (GNU coreutils), cmake and cargo are capped to its value
+  - name: capped
+    runner: docker
+    target: capped
+    expect: success
+    noCache: true
+    env:
+      BLDR_JOBS: "2"
+    secrets:
+      - id=BLDR_JOBS,env=BLDR_JOBS
+  # BusyBox nproc in the step scripts is capped as well
+  - name: capped-busybox
+    runner: docker
+    target: capped-busybox
+    expect: success
+    noCache: true
+    env:
+      BLDR_JOBS: "2"
+    secrets:
+      - id=BLDR_JOBS,env=BLDR_JOBS
+  # invalid cap fails the build
+  - name: invalid
+    runner: docker
+    target: capped-busybox
+    expect: fail
+    noCache: true
+    env:
+      BLDR_JOBS: "two"
+    secrets:
+      - id=BLDR_JOBS,env=BLDR_JOBS

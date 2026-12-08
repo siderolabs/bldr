@@ -1,0 +1,16 @@
+variant: alpine
+name: capped-busybox
+steps:
+  - test:
+      - '[ "$(readlink -f /usr/bin/nproc)" = /bin/busybox ]'
+      - '[ "${CMAKE_BUILD_PARALLEL_LEVEL}" = 2 ]'
+      - '[ "${CARGO_BUILD_JOBS}" = 2 ]'
+      - |
+        # BusyBox nproc ignores OMP_THREAD_LIMIT, so it is capped in the step script by the nproc function
+        uncapped=$(busybox nproc)
+        expected=$(( uncapped < 2 ? uncapped : 2 ))
+        echo "nproc: $(nproc), BusyBox nproc: ${uncapped}, expected: ${expected}"
+        [ "$(nproc)" -eq "${expected}" ]
+finalize:
+  - from: /
+    to: /

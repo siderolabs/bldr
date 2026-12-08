@@ -5,6 +5,7 @@
 package testutil
 
 import (
+	"os"
 	"os/exec"
 	"sync"
 	"testing"
@@ -15,8 +16,11 @@ import (
 // DockerRunner runs bldr via docker buildx.
 type DockerRunner struct {
 	CommandRunner
+	Env      map[string]string
 	Target   string
 	Platform string
+	Secrets  []string
+	NoCache  bool
 }
 
 // Run implements Run interface.
@@ -38,7 +42,23 @@ func (runner DockerRunner) Run(t *testing.T) {
 		args = append(args, "--platform", runner.Platform)
 	}
 
+	for _, secret := range runner.Secrets {
+		args = append(args, "--secret", secret)
+	}
+
+	if runner.NoCache {
+		args = append(args, "--no-cache")
+	}
+
 	cmd := exec.CommandContext(t.Context(), "docker", append(args, ".")...)
+
+	if len(runner.Env) > 0 {
+		cmd.Env = os.Environ()
+
+		for key, value := range runner.Env {
+			cmd.Env = append(cmd.Env, key+"="+value)
+		}
+	}
 
 	runner.run(t, cmd, "docker buildx")
 }

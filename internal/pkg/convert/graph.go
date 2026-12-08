@@ -6,7 +6,9 @@ package convert
 
 import (
 	"context"
+	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/moby/buildkit/client/llb"
 
@@ -55,6 +57,53 @@ func NewGraphLLB(graph *solver.PackageGraph, solverFn SolverFunc, options *envir
 	result.buildLocalContext()
 
 	return result
+}
+
+// jobsRunOption exposes the optional build parallelism cap secret to the step scripts.
+//
+// The exec op only records the secret ID and the environment variable name, the value
+// is fetched from the client at the execution time, so it doesn't affect the cache key.
+func jobsRunOption() llb.RunOption {
+	// no destination: expose the secret only as an environment variable, not as a file mount
+	return llb.AddSecretWithDest(
+		constants.JobsSecretID,
+		nil,
+		llb.SecretAsEnvName(constants.JobsEnvVar),
+		llb.SecretOptional,
+	)
+}
+
+// jobsPreamble is prepended to the step scripts to apply the build parallelism cap.
+//
+// If the cap is set, it:
+//
+//   - exports constants.JobsCappedEnvVars capped to the value of the cap;
+//   - defines `nproc` shell function which caps the output of the `nproc` command, as BusyBox `nproc`
+//     ignores OMP_THREAD_LIMIT (the function applies only to the step script itself, not to the processes
+//     it runs).
+//
+// Without the cap nothing is changed: BuildKit sets the environment variable of a missing optional
+// secret to an empty string, and e.g. OpenMP runtimes warn about an empty value.
+//
+// The preamble runs before `set -eou pipefail` of the step script, and it should be POSIX shell compatible.
+var jobsPreamble = buildJobsPreamble()
+
+func buildJobsPreamble() string {
+	var sb strings.Builder
+
+	fmt.Fprintf(&sb, `if [ -n "${%[1]s:-}" ]; then
+case "${%[1]s}" in *[!0-9]*|0*) echo "%[1]s should be a positive integer, got '${%[1]s}'" >&2; exit 1;; esac
+_bldr_jobs_cap() { case "$1" in ''|*[!0-9]*) echo "$1";; *) if [ "$1" -gt "${%[1]s}" ]; then echo "${%[1]s}"; else echo "$1"; fi;; esac; }
+nproc() { _bldr_nproc=$(command nproc "$@") && _bldr_jobs_cap "${_bldr_nproc}"; }
+`, constants.JobsEnvVar)
+
+	for _, name := range constants.JobsCappedEnvVars {
+		fmt.Fprintf(&sb, "export %[2]s=\"$(_bldr_jobs_cap \"${%[2]s:-${%[1]s}}\")\"\n", constants.JobsEnvVar, name)
+	}
+
+	sb.WriteString("fi\n")
+
+	return sb.String()
 }
 
 func (graph *GraphLLB) buildBaseImages() {

@@ -1,0 +1,26 @@
+variant: alpine
+name: capped
+install:
+  - coreutils # GNU nproc, which also respects OMP_THREAD_LIMIT when run from other processes
+steps:
+  - env:
+      # existing values are capped, but never raised
+      CMAKE_BUILD_PARALLEL_LEVEL: "1"
+      CARGO_BUILD_JOBS: "64"
+    test:
+      - '[ "${BLDR_JOBS}" = 2 ]'
+      - '[ "${OMP_THREAD_LIMIT}" = 2 ]'
+      - '[ "${CMAKE_BUILD_PARALLEL_LEVEL}" = 1 ]'
+      - '[ "${CARGO_BUILD_JOBS}" = 2 ]'
+      - |
+        # nproc is capped, but never raised above the available number of CPUs
+        uncapped=$(env -u OMP_THREAD_LIMIT nproc)
+        expected=$(( uncapped < 2 ? uncapped : 2 ))
+        echo "nproc: $(nproc), from a child process: $(sh -c nproc), without OMP_THREAD_LIMIT: ${uncapped}, expected: ${expected}"
+        [ "$(nproc)" -eq "${expected}" ]
+        [ "$(sh -c nproc)" -eq "${expected}" ]
+      # the secret is exposed only as environment variables
+      - '[ ! -e /run/secrets/BLDR_JOBS ]'
+finalize:
+  - from: /
+    to: /
