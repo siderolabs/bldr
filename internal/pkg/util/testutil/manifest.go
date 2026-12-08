@@ -25,6 +25,12 @@ type RunManifest struct {
 	ExpectStdout *string `yaml:"expectStdout"`
 	CreateFile   string  `yaml:"createFile"`
 	Template     string  `yaml:"template"`
+	// Env sets additional environment variables for the runner command (docker runner only).
+	Env map[string]string `yaml:"env"`
+	// Secrets are passed as `--secret` flags to docker buildx (docker runner only).
+	Secrets []string `yaml:"secrets"`
+	// NoCache disables build cache (docker runner only).
+	NoCache bool `yaml:"noCache"`
 }
 
 // NewTestManifest loads TestManifest from test.yaml file.

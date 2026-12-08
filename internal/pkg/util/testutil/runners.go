@@ -64,6 +64,9 @@ func getRunner(manifest RunManifest) (Run, error) {
 			},
 			Target:   manifest.Target,
 			Platform: manifest.Platform,
+			Env:      manifest.Env,
+			Secrets:  manifest.Secrets,
+			NoCache:  manifest.NoCache,
 		}, nil
 	case "eval":
 		return EvalRunner{

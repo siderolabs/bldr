@@ -1,0 +1,18 @@
+---
+run:
+  # without the BLDR_JOBS secret, nproc is not capped
+  - name: uncapped
+    runner: docker
+    target: uncapped
+    expect: success
+    noCache: true
+  # with the BLDR_JOBS secret, nproc is capped to its value
+  - name: capped
+    runner: docker
+    target: capped
+    expect: success
+    noCache: true
+    env:
+      BLDR_JOBS: "2"
+    secrets:
+      - id=BLDR_JOBS,env=BLDR_JOBS

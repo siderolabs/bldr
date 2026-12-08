@@ -418,6 +418,29 @@ CXXFLAGS="-O2 -g0 -march=x86-64-v2 -mtune=generic"
 
 For `linux/arm64` `CFLAGS` and `CXXFLAGS` default to `-O2 -g0`.
 
+### Build parallelism cap
+
+Build steps commonly run `make -j $(nproc)`, and BuildKit runs several steps in parallel, so the
+total number of jobs might exceed the capacity of the build machine.
+
+The number of jobs can be capped with an optional BuildKit secret `BLDR_JOBS`:
+
+```bash
+BLDR_JOBS=8 docker buildx build --secret id=BLDR_JOBS,env=BLDR_JOBS ...
+```
+
+The secret is exposed to the step scripts (`prepare`, `build`, `install` and `test`) as environment variables:
+
+- `BLDR_JOBS`: to be used explicitly, e.g. `make -j ${BLDR_JOBS:-$(nproc)}`;
+- `OMP_THREAD_LIMIT`: GNU coreutils `nproc` returns at most this number, so `make -j $(nproc)` is capped without changes
+  (BusyBox `nproc` ignores it).
+
+If the secret is not provided, `BLDR_JOBS` is empty and `OMP_THREAD_LIMIT` is not set
+(OpenMP runtimes warn about an empty value), which means no cap.
+
+The value is passed as a secret, as secret values are not part of the BuildKit cache key:
+builds with different caps (or with no cap) share the build cache.
+
 ### Build flow
 
 When translated to LLB, build flow is the following:

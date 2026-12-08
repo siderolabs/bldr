@@ -343,6 +343,7 @@ func (node *NodeLLB) stepScripts(root llb.State, i int, step v1alpha2.Step) llb.
 
 		for _, instruction := range script.Instructions {
 			runOptions := append([]llb.RunOption(nil), node.Graph.commonRunOptions...)
+			runOptions = append(runOptions, jobsRunOption())
 
 			switch step.Network {
 			case v1alpha2.NetworkModeNone:
@@ -368,7 +369,7 @@ func (node *NodeLLB) stepScripts(root llb.State, i int, step v1alpha2.Step) llb.
 				llb.Args([]string{
 					node.Pkg.Shell.Get(),
 					"-c",
-					instruction.Script(),
+					jobsPreamble + instruction.Script(),
 				}),
 				llb.WithCustomName(fmt.Sprintf("%s%s-%d", node.Prefix, script.Desc, i)),
 				llb.AddEnv("PKG_NAME", node.Pkg.Name),
