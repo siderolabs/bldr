@@ -1,0 +1,19 @@
+variant: alpine
+name: capped
+install:
+  - coreutils # GNU nproc, BusyBox nproc ignores OMP_THREAD_LIMIT
+steps:
+  - test:
+      - '[ "${BLDR_JOBS}" = 2 ]'
+      - '[ "${OMP_THREAD_LIMIT}" = 2 ]'
+      - |
+        # nproc is capped, but never raised above the available number of CPUs
+        uncapped=$(env -u OMP_THREAD_LIMIT nproc)
+        expected=$(( uncapped < 2 ? uncapped : 2 ))
+        echo "nproc: $(nproc), without OMP_THREAD_LIMIT: ${uncapped}, expected: ${expected}"
+        [ "$(nproc)" -eq "${expected}" ]
+      # the secret is exposed only as environment variables
+      - '[ ! -e /run/secrets/BLDR_JOBS ]'
+finalize:
+  - from: /
+    to: /

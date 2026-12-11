@@ -1,0 +1,16 @@
+variant: alpine
+name: uncapped
+install:
+  - coreutils # GNU nproc, BusyBox nproc ignores OMP_THREAD_LIMIT
+steps:
+  - test:
+      - '[ -z "${BLDR_JOBS}" ]'
+      # OMP_THREAD_LIMIT stays unset (not empty), as OpenMP warns on an empty value
+      - '[ -z "${OMP_THREAD_LIMIT+set}" ]'
+      - |
+        # unset OMP_THREAD_LIMIT means no cap
+        echo "nproc: $(nproc), without OMP_THREAD_LIMIT: $(env -u OMP_THREAD_LIMIT nproc)"
+        [ "$(nproc)" -eq "$(env -u OMP_THREAD_LIMIT nproc)" ]
+finalize:
+  - from: /
+    to: /

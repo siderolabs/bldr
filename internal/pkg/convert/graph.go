@@ -6,6 +6,7 @@ package convert
 
 import (
 	"context"
+	"fmt"
 	"sort"
 
 	"github.com/moby/buildkit/client/llb"
@@ -56,6 +57,26 @@ func NewGraphLLB(graph *solver.PackageGraph, solverFn SolverFunc, options *envir
 
 	return result
 }
+
+// jobsRunOption exposes the optional build parallelism cap secret to the step scripts.
+//
+// The exec op only records the secret ID and the environment variable name, the value
+// is fetched from the client at the execution time, so it doesn't affect the cache key.
+func jobsRunOption() llb.RunOption {
+	// no destination: expose the secret only as an environment variable, not as a file mount
+	return llb.AddSecretWithDest(
+		constants.JobsSecretID,
+		nil,
+		llb.SecretAsEnvName(constants.JobsEnvVar),
+		llb.SecretOptional,
+	)
+}
+
+// jobsPreamble is prepended to the step scripts to export the build parallelism cap for nproc.
+//
+// Without the cap the variable is left unset: BuildKit sets the environment variable of
+// a missing optional secret to an empty string, and OpenMP runtimes warn about an empty value.
+var jobsPreamble = fmt.Sprintf("[ -z \"${%[1]s:-}\" ] || export %[2]s=\"${%[1]s}\"\n", constants.JobsEnvVar, constants.JobsNprocEnvVar)
 
 func (graph *GraphLLB) buildBaseImages() {
 	graph.BaseImages = make(map[v1alpha2.Variant]llb.State)

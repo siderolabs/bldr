@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otiai10/copy"
+	"github.com/otiai10/copy" //nolint:predeclared
 
 	"github.com/siderolabs/bldr/internal/pkg/constants"
 )
