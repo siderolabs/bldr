@@ -1,3 +1,35 @@
+## [bldr 0.6.6](https://github.com/siderolabs/bldr/releases/tag/v0.6.6) (2026-12-16)
+
+Welcome to the v0.6.6 release of bldr!
+
+
+
+Please try out the release binaries and report any issues at
+https://github.com/siderolabs/bldr/issues.
+
+### Contributors
+
+* Andrey Smirnov
+
+### Changes
+<details><summary>2 commits</summary>
+<p>
+
+* [`527dde7`](https://github.com/siderolabs/bldr/commit/527dde785c059035c59360816a3172514e2a3ec3) feat: add the nproc hard cap
+* [`edf2369`](https://github.com/siderolabs/bldr/commit/edf23693c25d92d277df6e1f332e1c5ec3677baf) chore: update and rekres
+</p>
+</details>
+
+### Dependency Changes
+
+* **github.com/anchore/syft**    v1.54.1 -> v1.57.2
+* **github.com/cheggaaa/pb/v3**  v3.2.1 -> v3.3.0
+* **github.com/moby/buildkit**   v0.34.0 -> v0.35.2
+* **go.yaml.in/yaml/v4**         v4.0.0-rc.6 -> v4.0.0
+* **golang.org/x/sync**          v0.24.0 -> v0.25.0
+
+Previous release can be found at [v0.6.5](https://github.com/siderolabs/bldr/releases/tag/v0.6.5)
+
 ## [bldr 0.6.5](https://github.com/siderolabs/bldr/releases/tag/v0.6.5) (2026-10-13)
 
 Welcome to the v0.6.5 release of bldr!
